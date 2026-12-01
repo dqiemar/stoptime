@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#141218">
+<title>Останови время</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141218;--on-bg:#E6E1E5;--s2:#211F26;--s3:#2B2930;--pri:#D0BCFF;--on-pri:#381E72;--pri-c:#4F378B;--on-pri-c:#EADDFF;--sec-c:#4A4458;--on-sec-c:#E8DEF8;--err:#F2B8B5;--on-err:#601410;--red:#D93025;--out:#938F99;--gold:#FFD8E4;--ter-c:#633B48;--ease:cubic-bezier(.2,0,0,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark}
+body{font-family:'Google Sans','Roboto Flex',Roboto,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--on-bg);min-height:100vh;min-height:100dvh;padding:20px 16px 32px;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+button{font-family:inherit;color:inherit;border:none;background:none;cursor:pointer}
+button:focus-visible,.m3-switch input:focus-visible+.m3-slider{outline:3px solid var(--pri);outline-offset:2px}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sl{position:relative;overflow:hidden;isolation:isolate}
+.sl::before{content:'';position:absolute;inset:0;z-index:-1;background:currentColor;opacity:0;transition:opacity .2s;border-radius:inherit}
+@media(hover:hover){.sl:hover::before{opacity:.08}}
+.sl:active::before{opacity:.12}
+.rp{position:absolute;z-index:-1;border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);pointer-events:none;animation:rp .6s var(--ease) forwards}
+@keyframes rp{to{transform:scale(1);opacity:0}}
+.app-bar,main{width:100%;max-width:420px}
+.app-bar{margin-bottom:24px}
+.brand{display:none}
+.nav-container{position:relative;display:flex;gap:2px;padding:4px;border-radius:100px;background:var(--s3)}
+.nav-indicator{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:100px;background:var(--pri-c)}
+.nav-indicator.ready{transition:transform .5s var(--spring),width .5s var(--spring)}
+.nav-btn{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 4px;border-radius:100px;font-size:14px;font-weight:500;color:var(--on-sec-c);transition:color .3s}
+.nav-btn[hidden]{display:none}
+.nav-btn.active{color:var(--on-pri-c)}
+.view{display:none;flex-direction:column;gap:16px;animation:in .35s var(--ease)}
+.view.active{display:flex}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.timer-widget{position:relative;container-type:inline-size;display:flex;align-items:center;justify-content:center;min-height:210px;padding:44px 20px;border-radius:36px;background:var(--s2);text-align:center}
+.timer-bg{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.timer-bg svg{position:absolute;width:58%;aspect-ratio:1;right:-14%;top:-30%;fill:var(--pri-c);opacity:.35;animation:spin 14s linear infinite;animation-play-state:paused}
+.running .timer-bg svg{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+.timer-display{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 .15em;font-size:clamp(2.4rem,18cqw,6.5rem);font-weight:500;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.timer-display span{white-space:nowrap}
+#timerUnit{font-size:.32em;color:var(--pri);letter-spacing:0}
+.float-up{position:absolute;left:50%;top:50%;z-index:5;font-size:2.5rem;font-weight:500;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%);animation:floatUp 1.2s var(--ease) forwards}
+.float-up.fp-anim{font-size:3rem;font-weight:700;color:var(--gold);text-shadow:0 0 20px rgba(255,216,228,.5)}
+@keyframes floatUp{0%{opacity:1;transform:translate(-50%,-50%) scale(.8)}20%{transform:translate(-50%,-60%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-120px) scale(1)}}
+.main-action-btn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:84px;border-radius:42px;background:var(--pri);color:var(--on-pri);font-size:1.375rem;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:border-radius .45s var(--spring),transform .25s var(--spring),background-color .3s,color .3s}
+.main-action-btn .i{width:28px;height:28px}
+.ic-stop,.stop-state .ic-play{display:none}
+.stop-state .ic-stop{display:block}
+.main-action-btn.stop-state{background:var(--err);color:var(--on-err);border-radius:28px}
+.main-action-btn:active{transform:scale(.975);border-radius:24px}
+.kbd-hint{display:none;text-align:center;font-size:14px;color:var(--out)}
+kbd{font:inherit;font-weight:600;padding:3px 10px;border-radius:8px;background:var(--s3);color:var(--on-bg);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+@media(hover:hover) and (pointer:fine){.kbd-hint{display:block}}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:16px 6px;background:var(--s2);text-align:center}
+.stat-card:nth-child(1){border-radius:28px 10px 10px 28px}
+.stat-card:nth-child(2){border-radius:10px}
+.stat-card:nth-child(3){border-radius:10px 28px 28px 10px}
+.stat-icon{display:none;width:52px;height:52px;border-radius:50%;place-items:center;flex:none;background:var(--sec-c);color:var(--on-sec-c)}
+.stat-icon .i{width:24px;height:24px}
+.stat-label{font-size:12px;font-weight:500;color:var(--out)}
+.stat-value{font-size:18px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat-unit{display:block;margin-top:2px;font-size:11px;font-weight:500;color:var(--out)}
+.fp .stat-value{color:var(--gold);text-shadow:0 0 12px rgba(255,216,228,.35)}
+.fp .stat-icon{background:var(--ter-c);color:var(--gold)}
+.history-head{padding:0 8px;font-size:13px;color:var(--out)}
+.history-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.history-item{display:flex;align-items:center;gap:14px;padding:14px 18px 14px 14px;border-radius:20px;background:var(--s2)}
+.history-item:first-child{border-radius:28px 28px 20px 20px}
+.history-item:last-child{border-radius:20px 20px 28px 28px}
+.history-item:only-child{border-radius:28px}
+.history-item.fp-item{background:linear-gradient(rgba(255,216,228,.1),rgba(255,216,228,.1)),var(--s2)}
+.hi-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--s3);color:var(--on-sec-c)}
+.fp-item .hi-icon{background:var(--ter-c);color:var(--gold)}
+.hi-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hi-time{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.fp-item .hi-time{color:var(--gold)}
+.hi-time small{margin-left:4px;font-size:13px;font-weight:500;color:var(--out)}
+.hi-date{font-size:13px;color:var(--out)}
+.badge{padding:6px 12px;border-radius:100px;background:var(--ter-c);color:var(--gold);font-size:12px;font-weight:700}
+.empty{padding:48px 24px;border-radius:28px;background:var(--s2);text-align:center;font-size:14px;color:var(--out)}
+.empty .i{width:36px;height:36px}
+.empty b{display:block;margin:12px 0 4px;font-size:18px;font-weight:500;color:var(--on-bg)}
+.settings-card{padding:6px 20px;border-radius:28px;background:var(--s2)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0}
+.setting-row+.setting-row{border-top:1px solid rgba(255,255,255,.06)}
+.setting-row>div{flex:1;min-width:0}
+.setting-label{font-size:16px}
+.setting-sub{margin-top:2px;font-size:13px;line-height:1.35;color:var(--out)}
+.key-btn{flex:none;min-width:92px;padding:11px 16px;border-radius:14px;background:var(--sec-c);color:var(--on-sec-c);font-size:14px;font-weight:600;box-shadow:0 3px 0 rgba(0,0,0,.4);transition:transform .15s,box-shadow .15s,background-color .25s}
+.key-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.key-btn.listening{background:var(--pri);color:var(--on-pri);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.7}}
+.m3-switch{position:relative;flex:none;width:52px;height:32px}
+.m3-switch input{opacity:0;width:0;height:0}
+.m3-slider{position:absolute;inset:0;cursor:pointer;border:2px solid var(--out);border-radius:100px;background:var(--s3);transition:.3s var(--ease)}
+.m3-slider:before{content:"";position:absolute;left:6px;bottom:6px;width:16px;height:16px;border-radius:50%;background:var(--out);transition:.3s var(--spring)}
+.m3-switch input:checked+.m3-slider{background:var(--pri);border-color:var(--pri)}
+.m3-switch input:checked+.m3-slider:before{left:2px;bottom:2px;width:24px;height:24px;transform:translateX(20px);background:var(--on-pri) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EADDFF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat}
+.danger-btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;margin-top:8px;border-radius:22px;background:var(--red);color:#fff;font-size:16px;font-weight:600;transition:border-radius .4s var(--spring),transform .25s var(--spring)}
+.danger-btn:active{transform:scale(.98);border-radius:30px}
+.modal-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
+.modal-overlay.active{opacity:1;pointer-events:auto}
+.modal-content{width:100%;max-width:380px;padding:28px 24px 24px;border-radius:32px;background:var(--s3);text-align:center;transform:scale(.9) translateY(20px);transition:transform .4s var(--spring)}
+.modal-overlay.active .modal-content{transform:none}
+.modal-icon{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 16px;border-radius:50%;background:rgba(217,48,37,.22);color:var(--err)}
+.modal-icon .i{width:26px;height:26px}
+.modal-title{margin-bottom:10px;font-size:24px}
+.modal-text{margin-bottom:24px;font-size:14px;line-height:1.5;opacity:.8}
+.modal-actions{display:flex;gap:10px}
+.modal-btn{flex:1;min-height:52px;border-radius:18px;font-size:15px;font-weight:600;transition:border-radius .4s var(--spring),transform .25s var(--spring)}
+.modal-btn:active{transform:scale(.97);border-radius:26px}
+.cancel-btn{background:var(--pri-c);color:var(--on-pri-c)}
+.confirm-btn{background:var(--red);color:#fff}
+@media(max-width:359px){.nav-btn .i{display:none}}
+@media(min-width:600px){.app-bar,main{max-width:560px}body{padding-top:32px}}
+@media(min-width:900px){
+  body{padding:28px 40px 48px}
+  .app-bar,main{max-width:1040px}
+  .app-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px}
+  .brand{display:flex;align-items:center;gap:14px;font-size:22px;font-weight:500}
+  .brand-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:16px;background:var(--pri-c);color:var(--on-pri-c)}
+  .nav-container{width:460px}
+  .nav-btn{padding:13px 4px;font-size:15px}
+  #gameView.active{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"t s" "a s" "h s";gap:20px 24px}
+  .timer-widget{grid-area:t;min-height:340px;border-radius:44px}
+  .main-action-btn{grid-area:a;min-height:96px;border-radius:48px;font-size:1.5rem}
+  .kbd-hint{grid-area:h;align-self:start}
+  .stats-grid{grid-area:s;grid-template-columns:1fr;gap:10px}
+  .stat-card{flex-direction:row;justify-content:flex-start;gap:18px;padding:24px 28px;text-align:left}
+  .stat-card:nth-child(1){border-radius:36px 36px 12px 12px}
+  .stat-card:nth-child(2){border-radius:12px}
+  .stat-card:nth-child(3){border-radius:12px 12px 36px 36px}
+  .stat-icon{display:grid}
+  .stat-label{font-size:14px}
+  .stat-value{font-size:26px}
+  .stat-unit{display:inline;margin:0 0 0 6px;font-size:14px}
+  .view:not(#gameView){width:100%;max-width:760px;margin:0 auto}
+  .history-item{padding:16px 28px 16px 18px}
+  .hi-main{flex-direction:row;align-items:center;justify-content:space-between;gap:24px}
+  .hi-time{font-size:24px}
+  .hi-date{font-size:14px}
+  .settings-card{padding:8px 28px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.500l6.100-.9z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+</svg>
+
+<header class="app-bar">
+  <div class="brand"><span class="brand-icon"><svg class="i"><use href="#i-timer"/></svg></span>Останови время</div>
+  <nav class="nav-container" id="nav" role="tablist">
+    <span class="nav-indicator" id="navInd"></span>
+    <button class="nav-btn sl active" role="tab" aria-selected="true" data-tab="game"><svg class="i"><use href="#i-timer"/></svg>Игра</button>
+    <button class="nav-btn sl" role="tab" aria-selected="false" data-tab="history" id="historyTab"><svg class="i"><use href="#i-history"/></svg>История</button>
+    <button class="nav-btn sl" role="tab" aria-selected="false" data-tab="settings"><svg class="i"><use href="#i-tune"/></svg>Настройки</button>
+  </nav>
+</header>
+
+<main>
+  <section id="gameView" class="view active">
+    <div class="timer-widget" id="timerWidget">
+      <div class="timer-bg"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path id="cookie"/></svg></div>
+      <div class="timer-display" role="timer"><span id="timerValue">0.0000</span><span id="timerUnit">мс</span></div>
+    </div>
+    <button class="main-action-btn sl" id="actionBtn">
+      <svg class="i ic-play"><use href="#i-play"/></svg><svg class="i ic-stop"><use href="#i-stop"/></svg><span id="btnLabel">Старт</span>
+    </button>
+    <p class="kbd-hint">Нажмите <kbd id="hintKey">Пробел</kbd>, чтобы <span id="hintAction">запустить</span></p>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon"><svg class="i"><use href="#i-trophy"/></svg></div>
+        <div><div class="stat-label">Лучшее</div><div class="stat-value"><span id="bestResult">-</span><span class="stat-unit" id="bestUnit"></span></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg class="i"><use href="#i-target"/></svg></div>
+        <div><div class="stat-label">Попытки</div><div class="stat-value" id="attempts">0</div></div>
+      </div>
+      <div class="stat-card fp">
+        <div class="stat-icon"><svg class="i"><use href="#i-star"/></svg></div>
+        <div><div class="stat-label">Фрейм-перфект</div><div class="stat-value"><span id="bestFramePerfect">-</span><span class="stat-unit" id="fpUnit"></span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="historyView" class="view">
+    <div class="history-head" id="historyHead"></div>
+    <ul class="history-list" id="historyList"></ul>
+  </section>
+
+  <section id="settingsView" class="view">
+    <div class="settings-card">
+      <div class="setting-row">
+        <div><div class="setting-label">Показывать историю</div><div class="setting-sub">Вкладка «История» в верхней панели</div></div>
+        <label class="m3-switch"><input type="checkbox" id="historyToggle" checked aria-label="Показывать историю"><span class="m3-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Клавиша на ПК</div><div class="setting-sub" id="keySub">Запуск и остановка времени на компьютере</div></div>
+        <button class="key-btn sl" id="keyBtn" aria-label="Изменить клавишу">Пробел</button>
+      </div>
+    </div>
+    <button class="danger-btn sl" id="resetBtn"><svg class="i"><use href="#i-trash"/></svg>Сбросить весь прогресс</button>
+  </section>
+</main>
+
+<div class="modal-overlay" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-content">
+    <div class="modal-icon"><svg class="i"><use href="#i-trash"/></svg></div>
+    <div class="modal-title" id="modalTitle">Сбросить прогресс?</div>
+    <div class="modal-text">Все ваши результаты, история и рекорды будут безвозвратно удалены.</div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel-btn sl" id="cancelReset">Отмена</button>
+      <button class="modal-btn confirm-btn sl" id="confirmReset">Сбросить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const KEY = 'stopTimeState_v4', OLD_KEY = 'stopTimeState_v3';
+  const DEFAULT_HOTKEY = { code: 'Space', label: 'Пробел' };
+  const BLOCKED = ['Tab', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'OS'];
+
+  const timerValue = $('timerValue'), timerUnit = $('timerUnit'), widget = $('timerWidget');
+  const actionBtn = $('actionBtn'), btnLabel = $('btnLabel'), hintKey = $('hintKey'), hintAction = $('hintAction');
+  const bestEl = $('bestResult'), bestUnit = $('bestUnit'), attemptsEl = $('attempts'), fpEl = $('bestFramePerfect'), fpUnit = $('fpUnit');
+  const historyList = $('historyList'), historyHead = $('historyHead'), historyTab = $('historyTab'), historyToggle = $('historyToggle');
+  const keyBtn = $('keyBtn'), keySub = $('keySub'), resetBtn = $('resetBtn'), modal = $('resetModal');
+  const cancelBtn = $('cancelReset'), confirmBtn = $('confirmReset'), nav = $('nav'), ind = $('navInd');
+  const tabs = document.querySelectorAll('.nav-btn');
+
+  let startTime = 0, running = false, raf = null, currentTab = 'game', capturing = false, suppressUp = null, lastFocus = null;
+  let state = { attempts: 0, bestResult: null, bestFramePerfect: null, history: [], showHistory: true, hotkey: { ...DEFAULT_HOTKEY } };
+
+  /* Время хранится в миллисекундах. До 1000 мс показываем «мс», дальше — «сек». */
+  function fmt(ms) {
+    const r = Math.round(ms * 1e4) / 1e4;
+    return r < 1000 ? { v: r.toFixed(4), u: 'мс' } : { v: (ms / 1000).toFixed(4), u: 'сек' };
+  }
+
+  function fmtDate(ts) {
+    if (!ts) return 'Дата неизвестна';
+    const d = new Date(ts);
+    const date = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, '');
+    const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return date + ', ' + time;
+  }
+
+  function icon(id) {
+    const s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');
+    s.setAttribute('class', 'i');
+    u.setAttribute('href', '#' + id);
+    s.appendChild(u);
+    return s;
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        state = {
+          attempts: p.attempts || 0,
+          bestResult: p.bestResult ?? null,
+          bestFramePerfect: p.bestFramePerfect ?? null,
+          history: Array.isArray(p.history) ? p.history : [],
+          showHistory: p.showHistory !== false,
+          hotkey: p.hotkey && p.hotkey.code ? p.hotkey : { ...DEFAULT_HOTKEY }
+        };
+        return;
+      }
+      const old = localStorage.getItem(OLD_KEY);
+      if (old) {
+        const p = JSON.parse(old);
+        state.attempts = p.attempts || 0;
+        state.bestResult = p.bestResult != null ? p.bestResult * 1000 : null;
+        state.bestFramePerfect = p.bestFramePerfect ?? null;
+        state.history = (p.history || []).map(h => ({ ms: parseFloat(h.time) * 1000, perfect: !!h.isFramePerfect, ts: null }));
+        state.showHistory = p.showHistory !== false;
+      }
+    } catch (e) {}
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function setStat(numEl, unitEl, ms) {
+    if (ms == null) { numEl.textContent = '-'; unitEl.textContent = ''; return; }
+    const f = fmt(ms);
+    numEl.textContent = f.v;
+    unitEl.textContent = f.u;
+  }
+
+  function renderStats() {
+    attemptsEl.textContent = state.attempts;
+    setStat(bestEl, bestUnit, state.bestResult);
+    setStat(fpEl, fpUnit, state.bestFramePerfect == null ? null : state.bestFramePerfect * 1000);
+  }
+
+  function renderHistory() {
+    historyList.textContent = '';
+    if (!state.history.length) {
+      historyHead.textContent = '';
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.appendChild(icon('i-history'));
+      const b = document.createElement('b');
+      b.textContent = 'Пока пусто';
+      li.appendChild(b);
+      li.appendChild(document.createTextNode('Остановите время — результат появится здесь.'));
+      historyList.appendChild(li);
+      return;
+    }
+    historyHead.textContent = 'Записей: ' + state.history.length + '. Хранится до 100 последних попыток.';
+    const frag = document.createDocumentFragment();
+    state.history.slice().reverse().forEach(item => {
+      const f = fmt(item.ms);
+      const li = document.createElement('li');
+      li.className = 'history-item' + (item.perfect ? ' fp-item' : '');
+
+      const ic = document.createElement('div');
+      ic.className = 'hi-icon';
+      ic.appendChild(icon(item.perfect ? 'i-star' : 'i-timer'));
+
+      const main = document.createElement('div');
+      main.className = 'hi-main';
+      const time = document.createElement('div');
+      time.className = 'hi-time';
+      time.textContent = f.v;
+      const unit = document.createElement('small');
+      unit.textContent = f.u;
+      time.appendChild(unit);
+      const date = document.createElement('div');
+      date.className = 'hi-date';
+      date.textContent = fmtDate(item.ts);
+      main.append(time, date);
+
+      li.append(ic, main);
+      if (item.perfect) {
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = '★ PERFECT';
+        li.appendChild(badge);
+      }
+      frag.appendChild(li);
+    });
+    historyList.appendChild(frag);
+  }
+
+  function moveIndicator() {
+    const a = nav.querySelector('.nav-btn.active');
+    if (!a || !a.offsetWidth) return;
+    ind.style.width = a.offsetWidth + 'px';
+    ind.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+    requestAnimationFrame(() => ind.classList.add('ready'));
+  }
+
+  function showTab(name) {
+    if (name === 'history' && !state.showHistory) name = 'game';
+    currentTab = name;
+    tabs.forEach(b => {
+      const on = b.dataset.tab === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on);
+    });
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === name + 'View'));
+    if (name === 'history') renderHistory();
+    moveIndicator();
+  }
+
+  function updateHotkeyUI() {
+    keyBtn.textContent = capturing ? 'Нажмите клавишу…' : state.hotkey.label;
+    keyBtn.classList.toggle('listening', capturing);
+    keySub.textContent = capturing ? 'Нажмите нужную клавишу. Esc — отмена' : 'Запуск и остановка времени на компьютере';
+    hintKey.textContent = state.hotkey.label;
+  }
+
+  function setTimer(f) {
+    if (timerValue.textContent !== f.v) timerValue.textContent = f.v;
+    if (timerUnit.textContent !== f.u) timerUnit.textContent = f.u;
+  }
+
+  function resetTimerUI() {
+    running = false;
+    cancelAnimationFrame(raf);
+    setTimer({ v: '0.0000', u: 'мс' });
+    btnLabel.textContent = 'Старт';
+    hintAction.textContent = 'запустить';
+    actionBtn.classList.remove('stop-state');
+    widget.classList.remove('running');
+  }
+
+  function showFloatUp(text, perfect) {
+    const el = document.createElement('div');
+    el.className = 'float-up' + (perfect ? ' fp-anim' : '');
+    el.textContent = text;
+    widget.appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  }
+
+  function tick() {
+    if (!running) return;
+    setTimer(fmt(performance.now() - startTime));
+    raf = requestAnimationFrame(tick);
+  }
+
+  function startGame() {
+    running = true;
+    startTime = performance.now();
+    btnLabel.textContent = 'Стоп';
+    hintAction.textContent = 'остановить';
+    actionBtn.classList.add('stop-state');
+    widget.classList.add('running');
+    tick();
+  }
+
+  function stopGame() {
+    const ms = performance.now() - startTime;
+    resetTimerUI();
+    const f = fmt(ms);
+    setTimer(f);
+
+    const sec = ms / 1000;
+    const perfect = sec.toFixed(4).endsWith('.0000') && Math.round(sec) >= 1;
+    state.attempts++;
+    if (state.bestResult === null || ms < state.bestResult) state.bestResult = ms;
+    if (perfect) {
+      const whole = Math.round(sec);
+      if (state.bestFramePerfect === null || whole < state.bestFramePerfect) state.bestFramePerfect = whole;
+    }
+    state.history.push({ ms, perfect, ts: Date.now() });
+    if (state.history.length > 100) state.history.shift();
+
+    save();
+    renderStats();
+    renderHistory();
+    showFloatUp(f.v + ' ' + f.u, perfect);
+  }
+
+  const toggleGame = () => (running ? stopGame() : startGame());
+
+  /* Клавиша для ПК */
+  function labelFor(e) {
+    const map = { Space: 'Пробел', Enter: 'Enter', NumpadEnter: 'Num Enter', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+    if (map[e.code]) return map[e.code];
+    if (e.code.startsWith('Numpad')) return 'Num ' + e.key;
+    return e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  }
+
+  function endCapture() {
+    capturing = false;
+    updateHotkeyUI();
+  }
+
+  keyBtn.addEventListener('click', () => {
+    if (capturing) return;
+    capturing = true;
+    updateHotkeyUI();
+  });
+  keyBtn.addEventListener('blur', () => { if (capturing) endCapture(); });
+
+  const modalOpen = () => modal.classList.contains('active');
+
+  document.addEventListener('keydown', e => {
+    if (capturing) {
+      if (e.ctrlKey || e.metaKey || e.altKey || BLOCKED.includes(e.code)) return;
+      e.preventDefault();
+      if (e.code !== 'Escape') {
+        state.hotkey = { code: e.code, label: labelFor(e) };
+        save();
+      }
+      suppressUp = e.code;
+      endCapture();
+      return;
+    }
+    if (modalOpen()) {
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const list = [cancelBtn, confirmBtn];
+        const i = list.indexOf(document.activeElement);
+        list[(i + (e.shiftKey ? -1 : 1) + 2) % 2].focus();
+      }
+      return;
+    }
+    if (e.code !== state.hotkey.code || e.ctrlKey || e.metaKey || e.altKey || currentTab !== 'game') return;
+    e.preventDefault();
+    if (!e.repeat) toggleGame();
+  });
+
+  document.addEventListener('keyup', e => {
+    if (e.code === suppressUp || (e.code === state.hotkey.code && currentTab === 'game')) {
+      e.preventDefault();
+      if (e.code === suppressUp) suppressUp = null;
+    }
+  });
+
+  /* Окно сброса */
+  function openModal() {
+    lastFocus = document.activeElement;
+    modal.classList.add('active');
+    cancelBtn.focus();
+  }
+
+  function closeModal() {
+    modal.classList.remove('active');
+    if (lastFocus) lastFocus.focus();
+  }
+
+  resetBtn.addEventListener('click', openModal);
+  cancelBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  confirmBtn.addEventListener('click', () => {
+    state = { attempts: 0, bestResult: null, bestFramePerfect: null, history: [], showHistory: state.showHistory, hotkey: state.hotkey };
+    save();
+    resetTimerUI();
+    renderStats();
+    renderHistory();
+    closeModal();
+  });
+
+  /* Вкладки и настройки */
+  actionBtn.addEventListener('click', toggleGame);
+  tabs.forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  historyToggle.addEventListener('change', e => {
+    state.showHistory = e.target.checked;
+    historyTab.hidden = !state.showHistory;
+    save();
+    moveIndicator();
+  });
+
+  /* Ripple-эффект Material */
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.sl');
+    if (!b) return;
+    const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2, sp = document.createElement('span');
+    sp.className = 'rp';
+    sp.style.cssText = 'width:' + s + 'px;height:' + s + 'px;left:' + (e.clientX - r.left - s / 2) + 'px;top:' + (e.clientY - r.top - s / 2) + 'px';
+    b.appendChild(sp);
+    sp.addEventListener('animationend', () => sp.remove());
+  });
+
+  /* Декоративная «cookie»-форма Material Expressive: вращается, пока идёт время */
+  (() => {
+    let d = '';
+    for (let i = 0; i <= 240; i++) {
+      const a = (i / 240) * Math.PI * 2, r = 100 * (0.86 + 0.14 * Math.cos(12 * a));
+      d += (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(1) + ' ' + (r * Math.sin(a)).toFixed(1);
+    }
+    $('cookie').setAttribute('d', d + 'Z');
+  })();
+
+  load();
+  historyToggle.checked = state.showHistory;
+  historyTab.hidden = !state.showHistory;
+  renderStats();
+  renderHistory();
+  updateHotkeyUI();
+  moveIndicator();
+  if ('ResizeObserver' in window) new ResizeObserver(moveIndicator).observe(nav);
+  window.addEventListener('resize', moveIndicator);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveIndicator);
+})();
+</script>
+</body>
+</html>
